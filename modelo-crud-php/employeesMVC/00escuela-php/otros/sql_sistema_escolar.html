@@ -1,0 +1,340 @@
+
+<h2 class="sr-only">Script SQL completo para el sistema de gestión escolar</h2>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-mono); }
+.wrap { padding: 1rem 0; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.tab { padding: 6px 14px; border-radius: var(--border-radius-md); border: 1px solid var(--color-border-tertiary); background: var(--color-background-secondary); color: var(--color-text-secondary); font-size: 12px; cursor: pointer; transition: all .15s; font-family: var(--font-sans); }
+.tab.active { background: var(--color-background-primary); color: var(--color-text-primary); border-color: var(--color-border-primary); font-weight: 500; }
+.tab:hover:not(.active) { border-color: var(--color-border-secondary); color: var(--color-text-primary); }
+.code-block { position: relative; background: var(--color-background-secondary); border: 1px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); overflow: hidden; }
+.code-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--color-border-tertiary); }
+.code-label { font-size: 11px; color: var(--color-text-tertiary); font-family: var(--font-sans); text-transform: uppercase; letter-spacing: .05em; }
+.copy-btn { font-size: 12px; color: var(--color-text-secondary); background: none; border: 1px solid var(--color-border-tertiary); border-radius: 6px; padding: 3px 10px; cursor: pointer; font-family: var(--font-sans); transition: all .15s; }
+.copy-btn:hover { background: var(--color-background-primary); color: var(--color-text-primary); }
+pre { padding: 16px; overflow-x: auto; font-size: 12px; line-height: 1.7; color: var(--color-text-primary); }
+.kw { color: #534AB7; font-weight: 500; }
+.cm { color: var(--color-text-tertiary); font-style: italic; }
+.str { color: #0F6E56; }
+.num { color: #854F0B; }
+.fn { color: #993C1D; }
+.panel { display: none; }
+.panel.active { display: block; }
+</style>
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab active" onclick="show('db')">Base de datos</button>
+    <button class="tab" onclick="show('tablas')">Tablas</button>
+    <button class="tab" onclick="show('fk')">Relaciones FK</button>
+    <button class="tab" onclick="show('datos')">Datos de prueba</button>
+    <button class="tab" onclick="show('vistas')">Vistas útiles</button>
+  </div>
+
+  <div id="db" class="panel active">
+    <div class="code-block">
+      <div class="code-header"><span class="code-label">SQL — crear base de datos</span><button class="copy-btn" onclick="copyCode('db')">Copiar</button></div>
+      <pre id="code-db"><span class="cm">-- ============================================
+-- SISTEMA DE GESTIÓN ESCOLAR
+-- Crear y seleccionar la base de datos
+-- ============================================</span>
+
+<span class="kw">CREATE DATABASE IF NOT EXISTS</span> escuela
+  <span class="kw">CHARACTER SET</span> utf8mb4
+  <span class="kw">COLLATE</span> utf8mb4_unicode_ci;
+
+<span class="kw">USE</span> escuela;</pre>
+    </div>
+  </div>
+
+  <div id="tablas" class="panel">
+    <div class="code-block">
+      <div class="code-header"><span class="code-label">SQL — todas las tablas</span><button class="copy-btn" onclick="copyCode('tablas')">Copiar</button></div>
+      <pre id="code-tablas"><span class="cm">-- ============================================
+-- TABLA: usuarios (login y roles)
+-- ============================================</span>
+<span class="kw">CREATE TABLE</span> usuarios (
+  id          <span class="fn">INT</span> <span class="kw">AUTO_INCREMENT PRIMARY KEY</span>,
+  nombre      <span class="fn">VARCHAR</span>(<span class="num">80</span>)  <span class="kw">NOT NULL</span>,
+  apellido    <span class="fn">VARCHAR</span>(<span class="num">80</span>)  <span class="kw">NOT NULL</span>,
+  email       <span class="fn">VARCHAR</span>(<span class="num">120</span>) <span class="kw">NOT NULL UNIQUE</span>,
+  password    <span class="fn">VARCHAR</span>(<span class="num">255</span>) <span class="kw">NOT NULL</span>,
+  rol         <span class="fn">ENUM</span>(<span class="str">'admin'</span>,<span class="str">'profesor'</span>,<span class="str">'estudiante'</span>) <span class="kw">NOT NULL</span>,
+  activo      <span class="fn">TINYINT</span>(<span class="num">1</span>) <span class="kw">DEFAULT</span> <span class="num">1</span>,
+  creado_en   <span class="fn">TIMESTAMP</span> <span class="kw">DEFAULT</span> <span class="fn">CURRENT_TIMESTAMP</span>
+);
+
+<span class="cm">-- ============================================
+-- TABLA: estudiantes
+-- ============================================</span>
+<span class="kw">CREATE TABLE</span> estudiantes (
+  id               <span class="fn">INT</span> <span class="kw">AUTO_INCREMENT PRIMARY KEY</span>,
+  usuario_id       <span class="fn">INT</span> <span class="kw">NOT NULL UNIQUE</span>,
+  codigo           <span class="fn">VARCHAR</span>(<span class="num">20</span>)  <span class="kw">NOT NULL UNIQUE</span>,
+  fecha_nacimiento <span class="fn">DATE</span>,
+  telefono         <span class="fn">VARCHAR</span>(<span class="num">20</span>),
+  direccion        <span class="fn">VARCHAR</span>(<span class="num">200</span>),
+  fecha_ingreso    <span class="fn">DATE</span> <span class="kw">NOT NULL</span>,
+  estado           <span class="fn">ENUM</span>(<span class="str">'activo'</span>,<span class="str">'inactivo'</span>,<span class="str">'graduado'</span>) <span class="kw">DEFAULT</span> <span class="str">'activo'</span>
+);
+
+<span class="cm">-- ============================================
+-- TABLA: profesores
+-- ============================================</span>
+<span class="kw">CREATE TABLE</span> profesores (
+  id            <span class="fn">INT</span> <span class="kw">AUTO_INCREMENT PRIMARY KEY</span>,
+  usuario_id    <span class="fn">INT</span> <span class="kw">NOT NULL UNIQUE</span>,
+  codigo        <span class="fn">VARCHAR</span>(<span class="num">20</span>)  <span class="kw">NOT NULL UNIQUE</span>,
+  especialidad  <span class="fn">VARCHAR</span>(<span class="num">100</span>),
+  telefono      <span class="fn">VARCHAR</span>(<span class="num">20</span>),
+  estado        <span class="fn">ENUM</span>(<span class="str">'activo'</span>,<span class="str">'inactivo'</span>) <span class="kw">DEFAULT</span> <span class="str">'activo'</span>
+);
+
+<span class="cm">-- ============================================
+-- TABLA: materias
+-- ============================================</span>
+<span class="kw">CREATE TABLE</span> materias (
+  id          <span class="fn">INT</span> <span class="kw">AUTO_INCREMENT PRIMARY KEY</span>,
+  codigo      <span class="fn">VARCHAR</span>(<span class="num">20</span>)  <span class="kw">NOT NULL UNIQUE</span>,
+  nombre      <span class="fn">VARCHAR</span>(<span class="num">120</span>) <span class="kw">NOT NULL</span>,
+  descripcion <span class="fn">TEXT</span>,
+  creditos    <span class="fn">TINYINT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">3</span>,
+  activa      <span class="fn">TINYINT</span>(<span class="num">1</span>) <span class="kw">DEFAULT</span> <span class="num">1</span>
+);
+
+<span class="cm">-- ============================================
+-- TABLA: cursos (instancia de materia por periodo)
+-- ============================================</span>
+<span class="kw">CREATE TABLE</span> cursos (
+  id           <span class="fn">INT</span> <span class="kw">AUTO_INCREMENT PRIMARY KEY</span>,
+  materia_id   <span class="fn">INT</span> <span class="kw">NOT NULL</span>,
+  profesor_id  <span class="fn">INT</span> <span class="kw">NOT NULL</span>,
+  periodo      <span class="fn">VARCHAR</span>(<span class="num">20</span>) <span class="kw">NOT NULL</span>,
+  anio         <span class="fn">YEAR</span>        <span class="kw">NOT NULL</span>,
+  cupo_max     <span class="fn">TINYINT</span>    <span class="kw">DEFAULT</span> <span class="num">30</span>,
+  estado       <span class="fn">ENUM</span>(<span class="str">'abierto'</span>,<span class="str">'cerrado'</span>,<span class="str">'finalizado'</span>) <span class="kw">DEFAULT</span> <span class="str">'abierto'</span>
+);
+
+<span class="cm">-- ============================================
+-- TABLA: matriculas
+-- ============================================</span>
+<span class="kw">CREATE TABLE</span> matriculas (
+  id             <span class="fn">INT</span> <span class="kw">AUTO_INCREMENT PRIMARY KEY</span>,
+  estudiante_id  <span class="fn">INT</span> <span class="kw">NOT NULL</span>,
+  curso_id       <span class="fn">INT</span> <span class="kw">NOT NULL</span>,
+  fecha          <span class="fn">DATE</span> <span class="kw">NOT NULL</span>,
+  estado         <span class="fn">ENUM</span>(<span class="str">'activa'</span>,<span class="str">'cancelada'</span>,<span class="str">'retirada'</span>) <span class="kw">DEFAULT</span> <span class="str">'activa'</span>,
+  <span class="kw">UNIQUE KEY</span> uq_matricula (estudiante_id, curso_id)
+);
+
+<span class="cm">-- ============================================
+-- TABLA: calificaciones
+-- ============================================</span>
+<span class="kw">CREATE TABLE</span> calificaciones (
+  id              <span class="fn">INT</span> <span class="kw">AUTO_INCREMENT PRIMARY KEY</span>,
+  matricula_id    <span class="fn">INT</span> <span class="kw">NOT NULL UNIQUE</span>,
+  nota_1          <span class="fn">DECIMAL</span>(<span class="num">4</span>,<span class="num">2</span>) <span class="kw">DEFAULT NULL</span>,
+  nota_2          <span class="fn">DECIMAL</span>(<span class="num">4</span>,<span class="num">2</span>) <span class="kw">DEFAULT NULL</span>,
+  nota_3          <span class="fn">DECIMAL</span>(<span class="num">4</span>,<span class="num">2</span>) <span class="kw">DEFAULT NULL</span>,
+  nota_final      <span class="fn">DECIMAL</span>(<span class="num">4</span>,<span class="num">2</span>) <span class="kw">DEFAULT NULL</span>,
+  definitiva      <span class="fn">DECIMAL</span>(<span class="num">4</span>,<span class="num">2</span>) <span class="kw">GENERATED ALWAYS AS</span>
+    ((COALESCE(nota_1,<span class="num">0</span>) + COALESCE(nota_2,<span class="num">0</span>) + COALESCE(nota_3,<span class="num">0</span>) + COALESCE(nota_final,<span class="num">0</span>)) / <span class="num">4</span>) VIRTUAL,
+  observaciones   <span class="fn">TEXT</span>
+);
+
+<span class="cm">-- ============================================
+-- TABLA: horarios
+-- ============================================</span>
+<span class="kw">CREATE TABLE</span> horarios (
+  id          <span class="fn">INT</span> <span class="kw">AUTO_INCREMENT PRIMARY KEY</span>,
+  curso_id    <span class="fn">INT</span> <span class="kw">NOT NULL</span>,
+  dia_semana  <span class="fn">ENUM</span>(<span class="str">'lunes'</span>,<span class="str">'martes'</span>,<span class="str">'miercoles'</span>,<span class="str">'jueves'</span>,<span class="str">'viernes'</span>,<span class="str">'sabado'</span>) <span class="kw">NOT NULL</span>,
+  hora_inicio <span class="fn">TIME</span> <span class="kw">NOT NULL</span>,
+  hora_fin    <span class="fn">TIME</span> <span class="kw">NOT NULL</span>,
+  aula        <span class="fn">VARCHAR</span>(<span class="num">30</span>)
+);</pre>
+    </div>
+  </div>
+
+  <div id="fk" class="panel">
+    <div class="code-block">
+      <div class="code-header"><span class="code-label">SQL — claves foráneas y restricciones</span><button class="copy-btn" onclick="copyCode('fk')">Copiar</button></div>
+      <pre id="code-fk"><span class="cm">-- ============================================
+-- RELACIONES: estudiantes y profesores → usuarios
+-- ============================================</span>
+<span class="kw">ALTER TABLE</span> estudiantes
+  <span class="kw">ADD CONSTRAINT</span> fk_est_usuario
+  <span class="kw">FOREIGN KEY</span> (usuario_id) <span class="kw">REFERENCES</span> usuarios(id)
+  <span class="kw">ON DELETE CASCADE</span>;
+
+<span class="kw">ALTER TABLE</span> profesores
+  <span class="kw">ADD CONSTRAINT</span> fk_prof_usuario
+  <span class="kw">FOREIGN KEY</span> (usuario_id) <span class="kw">REFERENCES</span> usuarios(id)
+  <span class="kw">ON DELETE CASCADE</span>;
+
+<span class="cm">-- ============================================
+-- RELACIONES: cursos → materias y profesores
+-- ============================================</span>
+<span class="kw">ALTER TABLE</span> cursos
+  <span class="kw">ADD CONSTRAINT</span> fk_curso_materia
+  <span class="kw">FOREIGN KEY</span> (materia_id) <span class="kw">REFERENCES</span> materias(id),
+  <span class="kw">ADD CONSTRAINT</span> fk_curso_profesor
+  <span class="kw">FOREIGN KEY</span> (profesor_id) <span class="kw">REFERENCES</span> profesores(id);
+
+<span class="cm">-- ============================================
+-- RELACIONES: matriculas → estudiantes y cursos
+-- ============================================</span>
+<span class="kw">ALTER TABLE</span> matriculas
+  <span class="kw">ADD CONSTRAINT</span> fk_mat_estudiante
+  <span class="kw">FOREIGN KEY</span> (estudiante_id) <span class="kw">REFERENCES</span> estudiantes(id),
+  <span class="kw">ADD CONSTRAINT</span> fk_mat_curso
+  <span class="kw">FOREIGN KEY</span> (curso_id) <span class="kw">REFERENCES</span> cursos(id);
+
+<span class="cm">-- ============================================
+-- RELACIONES: calificaciones → matriculas
+-- ============================================</span>
+<span class="kw">ALTER TABLE</span> calificaciones
+  <span class="kw">ADD CONSTRAINT</span> fk_cal_matricula
+  <span class="kw">FOREIGN KEY</span> (matricula_id) <span class="kw">REFERENCES</span> matriculas(id)
+  <span class="kw">ON DELETE CASCADE</span>;
+
+<span class="cm">-- ============================================
+-- RELACIONES: horarios → cursos
+-- ============================================</span>
+<span class="kw">ALTER TABLE</span> horarios
+  <span class="kw">ADD CONSTRAINT</span> fk_hor_curso
+  <span class="kw">FOREIGN KEY</span> (curso_id) <span class="kw">REFERENCES</span> cursos(id)
+  <span class="kw">ON DELETE CASCADE</span>;
+
+<span class="cm">-- Índices para acelerar búsquedas frecuentes</span>
+<span class="kw">CREATE INDEX</span> idx_matriculas_est  <span class="kw">ON</span> matriculas(estudiante_id);
+<span class="kw">CREATE INDEX</span> idx_matriculas_cur  <span class="kw">ON</span> matriculas(curso_id);
+<span class="kw">CREATE INDEX</span> idx_cursos_periodo  <span class="kw">ON</span> cursos(periodo, anio);
+<span class="kw">CREATE INDEX</span> idx_horarios_curso  <span class="kw">ON</span> horarios(curso_id);</pre>
+    </div>
+  </div>
+
+  <div id="datos" class="panel">
+    <div class="code-block">
+      <div class="code-header"><span class="code-label">SQL — datos de prueba</span><button class="copy-btn" onclick="copyCode('datos')">Copiar</button></div>
+      <pre id="code-datos"><span class="cm">-- Contraseña de todos: "password123" (hash bcrypt)</span>
+<span class="kw">INSERT INTO</span> usuarios (nombre, apellido, email, password, rol) <span class="kw">VALUES</span>
+(<span class="str">'Admin'</span>,    <span class="str">'Sistema'</span>,  <span class="str">'admin@escuela.com'</span>,    <span class="str">'$2y$10$hash...'</span>, <span class="str">'admin'</span>),
+(<span class="str">'Carlos'</span>,   <span class="str">'Ramírez'</span>,  <span class="str">'carlos@escuela.com'</span>,   <span class="str">'$2y$10$hash...'</span>, <span class="str">'profesor'</span>),
+(<span class="str">'Laura'</span>,    <span class="str">'González'</span>, <span class="str">'laura@escuela.com'</span>,    <span class="str">'$2y$10$hash...'</span>, <span class="str">'profesor'</span>),
+(<span class="str">'Andrés'</span>,   <span class="str">'Pérez'</span>,    <span class="str">'andres@escuela.com'</span>,   <span class="str">'$2y$10$hash...'</span>, <span class="str">'estudiante'</span>),
+(<span class="str">'María'</span>,    <span class="str">'López'</span>,    <span class="str">'maria@escuela.com'</span>,    <span class="str">'$2y$10$hash...'</span>, <span class="str">'estudiante'</span>),
+(<span class="str">'Juan'</span>,     <span class="str">'Torres'</span>,   <span class="str">'juan@escuela.com'</span>,     <span class="str">'$2y$10$hash...'</span>, <span class="str">'estudiante'</span>);
+
+<span class="kw">INSERT INTO</span> profesores (usuario_id, codigo, especialidad) <span class="kw">VALUES</span>
+(<span class="num">2</span>, <span class="str">'PROF-001'</span>, <span class="str">'Matemáticas'</span>),
+(<span class="num">3</span>, <span class="str">'PROF-002'</span>, <span class="str">'Ciencias'</span>);
+
+<span class="kw">INSERT INTO</span> estudiantes (usuario_id, codigo, fecha_nacimiento, fecha_ingreso) <span class="kw">VALUES</span>
+(<span class="num">4</span>, <span class="str">'EST-001'</span>, <span class="str">'2005-03-12'</span>, <span class="str">'2023-01-15'</span>),
+(<span class="num">5</span>, <span class="str">'EST-002'</span>, <span class="str">'2006-07-22'</span>, <span class="str">'2023-01-15'</span>),
+(<span class="num">6</span>, <span class="str">'EST-003'</span>, <span class="str">'2005-11-05'</span>, <span class="str">'2023-01-15'</span>);
+
+<span class="kw">INSERT INTO</span> materias (codigo, nombre, creditos) <span class="kw">VALUES</span>
+(<span class="str">'MAT-101'</span>, <span class="str">'Álgebra'</span>,          <span class="num">4</span>),
+(<span class="str">'MAT-102'</span>, <span class="str">'Cálculo'</span>,           <span class="num">4</span>),
+(<span class="str">'CIE-101'</span>, <span class="str">'Física básica'</span>,    <span class="num">3</span>),
+(<span class="str">'CIE-102'</span>, <span class="str">'Química general'</span>,  <span class="num">3</span>);
+
+<span class="kw">INSERT INTO</span> cursos (materia_id, profesor_id, periodo, anio, cupo_max) <span class="kw">VALUES</span>
+(<span class="num">1</span>, <span class="num">1</span>, <span class="str">'1'</span>, <span class="num">2025</span>, <span class="num">30</span>),
+(<span class="num">3</span>, <span class="num">2</span>, <span class="str">'1'</span>, <span class="num">2025</span>, <span class="num">25</span>);
+
+<span class="kw">INSERT INTO</span> matriculas (estudiante_id, curso_id, fecha) <span class="kw">VALUES</span>
+(<span class="num">1</span>, <span class="num">1</span>, <span class="str">'2025-01-20'</span>),
+(<span class="num">2</span>, <span class="num">1</span>, <span class="str">'2025-01-20'</span>),
+(<span class="num">3</span>, <span class="num">1</span>, <span class="str">'2025-01-20'</span>),
+(<span class="num">1</span>, <span class="num">2</span>, <span class="str">'2025-01-20'</span>);
+
+<span class="kw">INSERT INTO</span> horarios (curso_id, dia_semana, hora_inicio, hora_fin, aula) <span class="kw">VALUES</span>
+(<span class="num">1</span>, <span class="str">'lunes'</span>,    <span class="str">'08:00'</span>, <span class="str">'10:00'</span>, <span class="str">'Aula-101'</span>),
+(<span class="num">1</span>, <span class="str">'miercoles'</span>,<span class="str">'08:00'</span>, <span class="str">'10:00'</span>, <span class="str">'Aula-101'</span>),
+(<span class="num">2</span>, <span class="str">'martes'</span>,   <span class="str">'10:00'</span>, <span class="str">'12:00'</span>, <span class="str">'Lab-201'</span>),
+(<span class="num">2</span>, <span class="str">'jueves'</span>,   <span class="str">'10:00'</span>, <span class="str">'12:00'</span>, <span class="str">'Lab-201'</span>);
+
+<span class="kw">INSERT INTO</span> calificaciones (matricula_id, nota_1, nota_2, nota_3, nota_final) <span class="kw">VALUES</span>
+(<span class="num">1</span>, <span class="num">4.2</span>, <span class="num">3.8</span>, <span class="num">4.5</span>, <span class="num">4.0</span>),
+(<span class="num">2</span>, <span class="num">3.5</span>, <span class="num">4.0</span>, <span class="num">3.8</span>, <span class="num">3.9</span>),
+(<span class="num">3</span>, <span class="num">2.8</span>, <span class="num">3.2</span>, <span class="num">3.0</span>, <span class="num">3.5</span>);</pre>
+    </div>
+  </div>
+
+  <div id="vistas" class="panel">
+    <div class="code-block">
+      <div class="code-header"><span class="code-label">SQL — vistas para reportes y consultas</span><button class="copy-btn" onclick="copyCode('vistas')">Copiar</button></div>
+      <pre id="code-vistas"><span class="cm">-- Vista: boletín de notas por estudiante</span>
+<span class="kw">CREATE VIEW</span> v_boletin <span class="kw">AS</span>
+<span class="kw">SELECT</span>
+  e.codigo          <span class="kw">AS</span> cod_estudiante,
+  CONCAT(u.nombre, <span class="str">' '</span>, u.apellido) <span class="kw">AS</span> estudiante,
+  m.nombre          <span class="kw">AS</span> materia,
+  c.periodo, c.anio,
+  cal.nota_1, cal.nota_2, cal.nota_3, cal.nota_final,
+  ROUND(cal.definitiva, <span class="num">2</span>) <span class="kw">AS</span> definitiva,
+  <span class="kw">CASE WHEN</span> cal.definitiva >= <span class="num">3.0</span>
+    <span class="kw">THEN</span> <span class="str">'Aprobado'</span> <span class="kw">ELSE</span> <span class="str">'Reprobado'</span>
+  <span class="kw">END AS</span> resultado
+<span class="kw">FROM</span> calificaciones cal
+<span class="kw">JOIN</span> matriculas  mat <span class="kw">ON</span> cal.matricula_id = mat.id
+<span class="kw">JOIN</span> estudiantes e   <span class="kw">ON</span> mat.estudiante_id = e.id
+<span class="kw">JOIN</span> usuarios    u   <span class="kw">ON</span> e.usuario_id = u.id
+<span class="kw">JOIN</span> cursos      c   <span class="kw">ON</span> mat.curso_id = c.id
+<span class="kw">JOIN</span> materias    m   <span class="kw">ON</span> c.materia_id = m.id;
+
+<span class="cm">-- Vista: horario completo con nombres</span>
+<span class="kw">CREATE VIEW</span> v_horarios <span class="kw">AS</span>
+<span class="kw">SELECT</span>
+  m.nombre          <span class="kw">AS</span> materia,
+  CONCAT(u.nombre, <span class="str">' '</span>, u.apellido) <span class="kw">AS</span> profesor,
+  h.dia_semana, h.hora_inicio, h.hora_fin, h.aula,
+  c.periodo, c.anio
+<span class="kw">FROM</span> horarios  h
+<span class="kw">JOIN</span> cursos    c <span class="kw">ON</span> h.curso_id = c.id
+<span class="kw">JOIN</span> materias  m <span class="kw">ON</span> c.materia_id = m.id
+<span class="kw">JOIN</span> profesores p <span class="kw">ON</span> c.profesor_id = p.id
+<span class="kw">JOIN</span> usuarios  u <span class="kw">ON</span> p.usuario_id = u.id
+<span class="kw">ORDER BY</span> <span class="fn">FIELD</span>(h.dia_semana,<span class="str">'lunes'</span>,<span class="str">'martes'</span>,<span class="str">'miercoles'</span>,<span class="str">'jueves'</span>,<span class="str">'viernes'</span>,<span class="str">'sabado'</span>),
+         h.hora_inicio;
+
+<span class="cm">-- Vista: resumen de rendimiento por curso</span>
+<span class="kw">CREATE VIEW</span> v_rendimiento_curso <span class="kw">AS</span>
+<span class="kw">SELECT</span>
+  m.nombre               <span class="kw">AS</span> materia,
+  c.periodo, c.anio,
+  COUNT(mat.id)          <span class="kw">AS</span> total_estudiantes,
+  ROUND(AVG(cal.definitiva), <span class="num">2</span>) <span class="kw">AS</span> promedio_grupo,
+  MAX(cal.definitiva)    <span class="kw">AS</span> nota_maxima,
+  MIN(cal.definitiva)    <span class="kw">AS</span> nota_minima,
+  SUM(<span class="kw">CASE WHEN</span> cal.definitiva >= <span class="num">3.0</span> <span class="kw">THEN</span> <span class="num">1</span> <span class="kw">ELSE</span> <span class="num">0</span> <span class="kw">END</span>) <span class="kw">AS</span> aprobados,
+  SUM(<span class="kw">CASE WHEN</span> cal.definitiva <  <span class="num">3.0</span> <span class="kw">THEN</span> <span class="num">1</span> <span class="kw">ELSE</span> <span class="num">0</span> <span class="kw">END</span>) <span class="kw">AS</span> reprobados
+<span class="kw">FROM</span> cursos c
+<span class="kw">JOIN</span> materias      m   <span class="kw">ON</span> c.materia_id = m.id
+<span class="kw">JOIN</span> matriculas    mat <span class="kw">ON</span> mat.curso_id = c.id
+<span class="kw">JOIN</span> calificaciones cal <span class="kw">ON</span> cal.matricula_id = mat.id
+<span class="kw">GROUP BY</span> c.id, m.nombre, c.periodo, c.anio;</pre>
+    </div>
+  </div>
+</div>
+
+<script>
+function show(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
+function copyCode(id) {
+  const pre = document.getElementById('code-' + id);
+  const text = pre.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.target;
+    btn.textContent = 'Copiado';
+    setTimeout(() => btn.textContent = 'Copiar', 2000);
+  });
+}
+</script>
